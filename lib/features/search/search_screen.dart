@@ -1,52 +1,45 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/router/app_router.dart';
+import '../../core/services/ai_settings.dart';
+import '../../core/services/gemini_client.dart';
+import '../../core/services/web_search_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/gradient_button.dart';
 import '../../widgets/nexora_logo.dart';
 
 /// AI Search, per the v2 reference:
 /// search box "Search anything..."; tabs Web (selected) / News / Videos /
-/// More; a code snippet result with line numbers; a "Top 10 AI Tools"
-/// result; "Explain Code" button; "✓ Code is correct!"; Copy / Run buttons.
+/// More; result cards; an "Explain" action.
 ///
-/// Foundation version: searching runs a local sample-result flow
-/// (real web search is wired by the search feature agent — see TODO).
-/// Copy works for real; Explain Code shows a local explanation.
-class SearchScreen extends StatefulWidget {
+/// v1.2: searching calls the real web (DuckDuckGo, free, no key) and
+/// shows real result titles, snippets and links — tapping a result
+/// opens it in the browser. "AI দিয়ে বুঝিয়ে দাও" explains the results
+/// with real Gemini (needs the key in Settings; otherwise it says so
+/// honestly). No sample/fake results anywhere.
+class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
   @override
-  State<SearchScreen> createState() => _SearchScreenState();
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> {
+class _SearchScreenState extends ConsumerState<SearchScreen> {
   static const List<String> _tabs = ['Web', 'News', 'Videos', 'More'];
-  static const String _sampleCode = '''void main() {
-  runApp(const MyApp());
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'NEXORA AI',
-      home: Scaffold(
-        appBar: AppBar(title: const Text('Hello')),
-        body: const Center(child: Text('Welcome')),
-      ),
-    );
-  }
-}''';
 
   final TextEditingController _queryController = TextEditingController();
+  final WebSearchService _searchService = WebSearchService();
   String _tab = 'Web';
+  bool _searching = false;
   bool _searched = false;
-  bool _explained = false;
+  List<WebSearchResult> _results = [];
+  String? _errorMessage;
+  String? _explanation;
+  bool _explaining = false;
 
   @override
   void dispose() {
@@ -54,22 +47,101 @@ class MyApp extends StatelessWidget {
     super.dispose();
   }
 
-  void _search() {
-    if (_queryController.text.trim().isEmpty) return;
-    // TODO(search agent): call the real search backend here. Until then,
-    // show the sample results below (code snippet + Top 10 AI Tools).
+  Future<void> _search() async {
+    final query = _queryController.text.trim();
+    if (query.isEmpty || _searching) return;
+    if (_tab != 'Web') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'News / Videos / More সার্চ এখনো যোগ হয়নি — Web সার্চ ব্যবহার করো।',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() {
+      _searching = true;
       _searched = true;
-      _explained = false;
+      _errorMessage = null;
+      _explanation = null;
+      _results = [];
     });
+    try {
+      final results = await _searchService.search(query);
+      if (!mounted) return;
+      setState(() {
+        _results = results;
+        _searching = false;
+      });
+    } on WebSearchException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = '⚠️ ${e.userMessage}';
+        _searching = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = '⚠️ সার্চ করা যাচ্ছে না — আবার চেষ্টা করো।';
+        _searching = false;
+      });
+    }
   }
 
-  Future<void> _copyCode() async {
-    await Clipboard.setData(const ClipboardData(text: _sampleCode));
+  Future<void> _openResult(WebSearchResult result) async {
+    final uri = Uri.tryParse(result.url);
+    if (uri == null) return;
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Code copied to clipboard.')),
-    );
+    if (!opened) {
+      await Clipboard.setData(ClipboardData(text: result.url));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ব্রাউজার খোলা যায়নি — লিংক কপি করা হয়েছে।'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _explain() async {
+    if (_explaining) return;
+    final aiSettings = ref.read(aiSettingsProvider);
+    if (!aiSettings.hasGeminiKey) {
+      setState(() => _explanation = kGeminiKeyNeededMessage);
+      return;
+    }
+    setState(() => _explaining = true);
+    try {
+      final client = GeminiClient(apiKey: aiSettings.geminiApiKey);
+      final contextText = _results
+          .take(5)
+          .map((r) => '- ${r.title}: ${r.snippet} (${r.url})')
+          .join('\n');
+      final reply = await client.generateText(
+        'Explain this search topic simply, using these web results:\n'
+        'Topic: ${_queryController.text.trim()}\n$contextText',
+        systemPrompt: kNexoraSystemPrompt,
+      );
+      if (!mounted) return;
+      setState(() {
+        _explanation = reply;
+        _explaining = false;
+      });
+    } on GeminiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _explanation = '⚠️ ${e.userMessage}';
+        _explaining = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _explanation = '⚠️ কিছু একটা ভুল হয়েছে — আবার চেষ্টা করো।';
+        _explaining = false;
+      });
+    }
   }
 
   @override
@@ -163,77 +235,72 @@ class MyApp extends StatelessWidget {
                 ),
               ),
             )
-          else ...[
-            _CodeResultCard(
-              code: _sampleCode,
-              onCopy: _copyCode,
-              onRun: () => context.push(AppRoutes.codingAssistant),
-            ),
-            const SizedBox(height: NexoraSpacing.md),
+          else if (_searching)
+            const SizedBox(
+              height: 200,
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_errorMessage != null)
             Card(
-              child: ListTile(
-                leading: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    gradient: NexoraGradients.emerald,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.article_outlined,
-                      color: Colors.white),
-                ),
-                title: const Text(
-                  'Top 10 AI Tools',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: const Text(
-                  'Boost Your Productivity\nhttps://techcrunch.com',
-                ),
-                isThreeLine: true,
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Opening the article in the browser…'),
-                    ),
-                  );
-                },
+              child: Padding(
+                padding: const EdgeInsets.all(NexoraSpacing.md),
+                child: Text(_errorMessage!),
               ),
-            ),
-            const SizedBox(height: NexoraSpacing.md),
+            )
+          else ...[
+            for (final result in _results) ...[
+              Card(
+                child: ListTile(
+                  leading: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      gradient: NexoraGradients.emerald,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.language_outlined,
+                        color: Colors.white),
+                  ),
+                  title: Text(
+                    result.title,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    '${result.snippet}\n${result.url}',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  isThreeLine: true,
+                  trailing: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () => _openResult(result),
+                ),
+              ),
+              const SizedBox(height: NexoraSpacing.sm),
+            ],
             EmeraldGradientButtonFull(
-              label: 'Explain Code',
+              label: 'AI দিয়ে বুঝিয়ে দাও',
               icon: Icons.psychology_outlined,
-              onPressed: () {
-                setState(() => _explained = true);
-              },
+              isLoading: _explaining,
+              onPressed: _explain,
             ),
-            if (_explained) ...[
+            if (_explanation != null) ...[
               const SizedBox(height: NexoraSpacing.md),
-              const Card(
+              Card(
                 child: Padding(
-                  padding: EdgeInsets.all(NexoraSpacing.md),
+                  padding: const EdgeInsets.all(NexoraSpacing.md),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.check_circle,
-                            color: NexoraColors.brightEmerald,
-                          ),
-                          SizedBox(width: NexoraSpacing.sm),
-                          Text(
-                            'Code is correct!',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: NexoraSpacing.sm),
-                      Text(
-                        'main() starts the app with runApp, which builds '
-                        'MyApp — a StatelessWidget that returns a '
-                        'MaterialApp with a home screen showing "Welcome".',
-                      ),
+                      Text(_explanation!),
+                      if (_explanation == kGeminiKeyNeededMessage) ...[
+                        const SizedBox(height: NexoraSpacing.md),
+                        OutlinedButton.icon(
+                          onPressed: () => context.push(AppRoutes.settings),
+                          icon:
+                              const Icon(Icons.settings_outlined, size: 18),
+                          label: const Text('Settings খুলুন'),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -241,110 +308,6 @@ class MyApp extends StatelessWidget {
             ],
           ],
         ],
-      ),
-    );
-  }
-}
-
-/// Code snippet result card with line numbers, Copy / Run buttons.
-class _CodeResultCard extends StatelessWidget {
-  const _CodeResultCard({
-    required this.code,
-    required this.onCopy,
-    required this.onRun,
-  });
-
-  final String code;
-  final VoidCallback onCopy;
-  final VoidCallback onRun;
-
-  @override
-  Widget build(BuildContext context) {
-    final lines = code.split('\n');
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(NexoraSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Dart · main.dart',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: NexoraColors.brightEmerald,
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const Row(
-                  children: [
-                    Icon(
-                      Icons.check_circle,
-                      color: NexoraColors.brightEmerald,
-                      size: 18,
-                    ),
-                    SizedBox(width: 4),
-                    Text('Code is correct!'),
-                  ],
-                ),
-              ],
-            ),
-            const Divider(),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      for (var i = 1; i <= lines.length; i++)
-                        Text(
-                          '$i',
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 13,
-                            color: Colors.white54,
-                            height: 1.5,
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(width: NexoraSpacing.md),
-                  SelectableText(
-                    code,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 13,
-                      height: 1.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: NexoraSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onCopy,
-                    icon: const Icon(Icons.copy, size: 18),
-                    label: const Text('Copy'),
-                  ),
-                ),
-                const SizedBox(width: NexoraSpacing.md),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onRun,
-                    icon: const Icon(Icons.play_arrow, size: 18),
-                    label: const Text('Run'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }

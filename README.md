@@ -1,7 +1,7 @@
-# NEXORA AI — Flutter (Ultimate, v1.1.0)
+# NEXORA AI — Flutter (Ultimate, v1.2.0)
 
 **NEXORA AI** — a free AI super app (no ads, no payments, no subscriptions).
-Package: `com.nexora.ai` · Version 1.1.0 (versionCode 2) · Android 6.0+ (minSdk 23, targetSdk 34)
+Package: `com.nexora.ai` · Version 1.2.0 (versionCode 3) · Android 6.0+ (minSdk 23, targetSdk 34)
 
 > **Guest-first — NO LOGIN.** There is no login screen, no email OTP, no
 > sign-in/sign-up and no Supabase Auth gate. The app opens on the Splash
@@ -102,40 +102,50 @@ That is fine for side-load / testing builds. **Before any store release:**
 
 ## APK build status
 
-**APPROVED by Raj 2026-12-10 ~07:19 UTC ("একদম পারফেক্ট") — build the app.
-LOCAL BUILD BLOCKED (verified 2026-12-10 ~07:40 UTC, 3 attempts):**
-`flutter build apk --release` and `./gradlew assembleRelease --no-daemon`
-(both with and without proxy env vars / `--offline`) all fail in ~5 s with
-Gradle error "Could not dispatch a message to the daemon". Gradle's daemon
-communicates over loopback TCP, which this VM's sandbox blocks ("Other TCP
-connections is turned off for this assistant"). `org.gradle.daemon=false`
-is already set in `android/gradle.properties` but Gradle still forks a
-single-use daemon to honour the JVM settings, so the local build cannot
-proceed here. **No Ultimate APK exists yet** — do not tell Raj it is built.
-**Working path — free GitHub Actions:** `.github/workflows/build-apk.yml`
-is already in the project (push to `main` or run manually → release APK
-artifact, no secrets needed for the debug-signed build). To use it, the
-project must first become a git repo and be pushed to Raj's GitHub
-(his GitHub is already connected via Secure Vault; creating/pushing a repo
-in his account needs his go-ahead). Local command, when the sandbox
-allows loopback TCP again:
+**v1.1.0 was built on GitHub Actions (run 6, Java 21) and delivered to
+Raj; v1.2.0 uses the same path.** LOCAL BUILD BLOCKED (verified
+2026-12-10, 3 attempts): `flutter build apk --release` and
+`./gradlew assembleRelease --no-daemon` fail in ~5 s with Gradle error
+"Could not dispatch a message to the daemon" — this VM's sandbox blocks
+the loopback TCP Gradle needs. **Working path — free GitHub Actions:**
+`.github/workflows/build-apk.yml` (push to `main` or run manually →
+release APK artifact, no secrets needed for the debug-signed build).
+Pushes go through the `custom.github` Secure Vault credential via
+`~/workspace/custom-connectors/custom.github/bin/gh.py` (Git Data API —
+local `.git/config` is quarantined; do not rely on local `git push`).
+Artifact download: `gh.py download-artifact` is broken (redirect
+refused) — use `/tmp/dl_artifact.py`, which captures the 302 Location
+via the Secure Vault surrogate and follows it without the auth header.
 
-```sh
-source ~/workspace/tools/flutter-env.sh
-flutter build apk --release
-# output: build/app/outputs/flutter-apk/app-release.apk
-```
+## What is real in v1.2.0 (and what is still limited)
 
-## Honest limits (foundation build)
+**Real — needs the user's own free Gemini API key once in
+Settings → AI সেটআপ (stored only on the phone, never hardcoded):**
+- AI chat: real Gemini `gemini-2.5-flash` replies (Bengali/Hindi/English),
+  markdown rendering, saved to local SQLite. No key → honest Bengali
+  setup message, never a fake answer.
+- Image generation: real Gemini `gemini-2.5-flash-image`; the returned
+  image is shown, downloaded and shared. No key → honest setup message,
+  never the old drawn landscape as if generated.
+- AI Coding: real Gemini code generation (Flutter / Python / Web).
+- Build Hub: real Gemini generates a complete small Flutter/website
+  project (file list + code viewer + ZIP export). With a GitHub token +
+  username in Settings, "Push to GitHub" creates the repo, uploads the
+  files and triggers the GitHub Actions APK workflow.
+- AI Search explain: real Gemini explanation of the web results.
 
-- AI chat replies are a local placeholder until the Gemini/backend call
-  is wired (never a fake AI answer).
-- Image generation shows a drawn mountain-lake landscape until the real
-  image model is wired; Download/Share act on the shown image.
-- Voice: listening state + animated waveform are real UI; speech
-  recognition is not yet wired.
-- Search results are local samples until real web search is wired.
-- Build Hub records local build jobs; the GitHub Actions pipeline is
-  in `.github/workflows/build-apk.yml` (runs once the project is pushed
-  to GitHub).
-- No on-phone APK compilation; no real ads; no payments anywhere.
+**Real — no key needed:**
+- AI Search: real web results via DuckDuckGo (free, keyless); tapping a
+  result opens it in the browser.
+- Voice: real on-device speech recognition (`speech_to_text`, free,
+  uses Android's recogniser); the transcript is answered by Gemini
+  (key needed for the answer only). If the phone has no recogniser, the
+  screen says so honestly.
+
+**Still limited (honest limits):**
+- AI features need internet + the user's own free Gemini key; the free
+  tier's daily quota applies (the app says so on HTTP 429).
+- No on-phone APK compilation — Build Hub pushes code to GitHub and
+  GitHub Actions builds the APK in the cloud.
+- News / Videos / More search tabs are not wired yet (Web search is).
+- No real ads; no payments anywhere; no login/OTP anywhere.

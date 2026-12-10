@@ -1,6 +1,15 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/router/app_router.dart';
+import '../../core/services/ai_settings.dart';
+import '../../core/services/gemini_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/gradient_button.dart';
 import '../../widgets/nexora_logo.dart';
@@ -10,24 +19,28 @@ import '../../widgets/nexora_logo.dart';
 /// 1:1 / 16:9 / 9:16 / 4:3, emerald "Generate Image" button,
 /// generated image + Download / Share buttons.
 ///
-/// Foundation version: generation is simulated with the bundled
-/// illustration asset until the AI image feature agent wires the real
-/// image model (see TODO). Download / Share work on the shown image.
-class ImageGeneratorScreen extends StatefulWidget {
+/// v1.2: generation calls the real Gemini image model
+/// (gemini-2.5-flash-image) with the key saved in Settings. With no key
+/// the screen shows an honest Bengali setup message — the old drawn
+/// landscape is never shown as if it were generated. Download / Share
+/// work on the real generated image bytes.
+class ImageGeneratorScreen extends ConsumerStatefulWidget {
   const ImageGeneratorScreen({super.key});
 
   @override
-  State<ImageGeneratorScreen> createState() => _ImageGeneratorScreenState();
+  ConsumerState<ImageGeneratorScreen> createState() =>
+      _ImageGeneratorScreenState();
 }
 
-class _ImageGeneratorScreenState extends State<ImageGeneratorScreen> {
+class _ImageGeneratorScreenState extends ConsumerState<ImageGeneratorScreen> {
   final TextEditingController _promptController = TextEditingController(
     text: 'A beautiful nature landscape with mountains and lake',
   );
   // v2 reference: 16:9 is the selected aspect ratio.
   String _aspectRatio = '16:9';
   bool _isGenerating = false;
-  bool _hasImage = true;
+  Uint8List? _imageBytes;
+  String? _errorMessage;
 
   static const int _maxPromptLength = 500;
   static const List<String> _ratios = ['1:1', '16:9', '9:16', '4:3'];
@@ -40,23 +53,75 @@ class _ImageGeneratorScreenState extends State<ImageGeneratorScreen> {
 
   Future<void> _generate() async {
     if (_promptController.text.trim().isEmpty || _isGenerating) return;
+    final aiSettings = ref.read(aiSettingsProvider);
+    if (!aiSettings.hasGeminiKey) {
+      setState(() {
+        _errorMessage = kGeminiKeyNeededMessage;
+        _imageBytes = null;
+      });
+      return;
+    }
     setState(() {
       _isGenerating = true;
-      _hasImage = false;
+      _imageBytes = null;
+      _errorMessage = null;
     });
-    // TODO(image agent): call the real image model here (Gemini image /
-    // backend). Until then, show the bundled illustration as the result.
-    await Future<void>.delayed(const Duration(seconds: 2));
+    try {
+      final client = GeminiClient(apiKey: aiSettings.geminiApiKey);
+      final bytes = await client.generateImage(
+        _promptController.text.trim(),
+        aspectRatio: _aspectRatio,
+      );
+      if (!mounted) return;
+      setState(() {
+        _isGenerating = false;
+        _imageBytes = bytes;
+      });
+    } on GeminiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isGenerating = false;
+        _errorMessage = '⚠️ ${e.userMessage}';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isGenerating = false;
+        _errorMessage = '⚠️ কিছু একটা ভুল হয়েছে — আবার চেষ্টা করো।';
+      });
+    }
+  }
+
+  Future<File> _imageFile() async {
+    final dir = await getTemporaryDirectory();
+    final file = File(
+      '${dir.path}/nexora_image_${DateTime.now().millisecondsSinceEpoch}.jpg',
+    );
+    await file.writeAsBytes(_imageBytes!);
+    return file;
+  }
+
+  Future<void> _download() async {
+    if (_imageBytes == null) return;
+    final file = await _imageFile();
     if (!mounted) return;
-    setState(() {
-      _isGenerating = false;
-      _hasImage = true;
-    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('ছবি সেভ হয়েছে: ${file.path}')),
+    );
   }
 
   Future<void> _share() async {
-    await Share.share(
-      'I created this with NEXORA AI: "${_promptController.text.trim()}"',
+    if (_imageBytes == null) {
+      await Share.share(
+        'I created this with NEXORA AI: "${_promptController.text.trim()}"',
+        subject: 'NEXORA AI image',
+      );
+      return;
+    }
+    final file = await _imageFile();
+    await Share.shareXFiles(
+      [XFile(file.path)],
+      text: 'I created this with NEXORA AI: "${_promptController.text.trim()}"',
       subject: 'NEXORA AI image',
     );
   }
@@ -125,30 +190,42 @@ class _ImageGeneratorScreenState extends State<ImageGeneratorScreen> {
               height: 220,
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (_hasImage)
+          else if (_errorMessage != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(NexoraSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(_errorMessage!),
+                    const SizedBox(height: NexoraSpacing.md),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push(AppRoutes.settings),
+                      icon: const Icon(Icons.settings_outlined, size: 18),
+                      label: const Text('Settings খুলুন'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else if (_imageBytes != null)
             Column(
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-                  // Mountain-lake landscape, as in the v2 reference
-                  // (16:9 generated image).
-                  child: const LandscapeArt(height: 220),
+                  child: Image.memory(
+                    _imageBytes!,
+                    height: 220,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
                 ),
                 const SizedBox(height: NexoraSpacing.md),
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Download needs the real generated file — '
-                                'coming with the image model.',
-                              ),
-                            ),
-                          );
-                        },
+                        onPressed: _download,
                         icon: const Icon(Icons.download),
                         label: const Text('Download'),
                       ),

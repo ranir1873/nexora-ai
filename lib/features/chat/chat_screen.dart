@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/data/guest_database.dart';
 import '../../core/providers/providers.dart';
 import '../../core/router/app_router.dart';
+import '../../core/services/ai_settings.dart';
+import '../../core/services/gemini_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/loading_animation.dart';
 import '../../widgets/nexora_logo.dart';
@@ -17,8 +19,9 @@ import '../../widgets/nexora_logo.dart';
 /// message input at bottom.
 ///
 /// Messages are stored in local guest SQLite — no account, no login.
-/// The AI reply here is a local placeholder; the AI feature agent wires
-/// the Gemini / backend call into [_sendMessage] (see TODO).
+/// v1.2: replies come from real Gemini (gemini-2.5-flash) using the key
+/// saved in Settings on the phone. With no key the chat shows an honest
+/// Bengali setup message — never a fake AI answer.
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key});
 
@@ -95,16 +98,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
     await _saveMessage('user', text);
 
-    // TODO(AI agent): replace this local placeholder with a real Gemini /
-    // backend call (ApiClient). Keep the offline fallback: if no key and no
-    // backend is configured, answer locally instead of failing.
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    const reply =
-        'This is the NEXORA AI foundation build. The AI reply service is '
-        'being connected — your message was saved locally as a guest.';
+    // v1.2: real Gemini chat. No key -> honest Bengali setup message,
+    // never a fake AI answer. Errors (no internet / bad key / quota)
+    // are reported honestly too.
+    final aiSettings = ref.read(aiSettingsProvider);
+    String reply;
+    if (!aiSettings.hasGeminiKey) {
+      reply = kGeminiKeyNeededMessage;
+    } else {
+      try {
+        final client = GeminiClient(apiKey: aiSettings.geminiApiKey);
+        final history = _messages
+            .take(10)
+            .map((m) => {'role': m.role, 'content': m.content})
+            .toList();
+        reply = await client.generateText(
+          text,
+          systemPrompt: kNexoraSystemPrompt,
+          history: history,
+        );
+      } on GeminiException catch (e) {
+        reply = '⚠️ ${e.userMessage}';
+      } catch (_) {
+        reply = '⚠️ কিছু একটা ভুল হয়েছে — আবার চেষ্টা করো।';
+      }
+    }
     if (!mounted) return;
     setState(() {
-      _messages.add(const _ChatMessage(role: 'assistant', content: reply));
+      _messages.add(_ChatMessage(role: 'assistant', content: reply));
       _isTyping = false;
     });
     await _saveMessage('assistant', reply);

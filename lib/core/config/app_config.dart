@@ -11,8 +11,8 @@ class AppConfig {
   static const String appName = 'NEXORA AI';
 
   /// pubspec version, kept in sync by hand with pubspec.yaml.
-  static const String appVersion = '1.1.0';
-  static const int appVersionCode = 2;
+  static const String appVersion = '1.2.0';
+  static const int appVersionCode = 3;
 
   /// Default backend base URL (Node.js/TypeScript backend in backend/).
   /// Empty means "same-device / not configured yet" — features fall back
@@ -21,6 +21,9 @@ class AppConfig {
 
   /// Default Gemini model name used once a key is configured in Settings.
   static const String defaultGeminiModel = 'gemini-2.5-flash';
+
+  /// Gemini image model used by the Image Generator once a key is set.
+  static const String defaultGeminiImageModel = 'gemini-2.5-flash-image';
 
   /// Guest data limits (local SQLite only).
   static const int maxGuestChats = 200;
