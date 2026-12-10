@@ -31,7 +31,7 @@ dependencies:
   path: ^1.9.0
 
   # File / image picking + sharing.
-  file_picker: ^8.1.2
+  file_picker: ^10.3.10
   image_picker: ^1.1.2
   share_plus: ^10.0.2
   material_ui: ^1.13.0
