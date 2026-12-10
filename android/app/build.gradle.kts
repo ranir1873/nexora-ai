@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "com.nexora.ai"
-    compileSdk = flutter.compileSdkVersion
+    // compileSdk 36: flutter_plugin_android_lifecycle (via file_picker)
+    // requires compiling against Android API 36+. targetSdk stays 34.
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
