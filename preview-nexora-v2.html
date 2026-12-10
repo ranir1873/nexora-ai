@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXORA AI Ultimate — v2 UI Preview (for Raj's approval)</title>
+<style>
+  :root{
+    --navy:#101F2A; --surface:#172B36; --card:#1B2F3D; --border:#24404F;
+    --emerald:#0B6B4A; --bright:#19A77A; --neon:#2EE6A8; --gold:#FFB300;
+    --white:#fff; --muted:#9FB3BE;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:#0A141B; color:var(--white); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:24px;}
+  a{color:var(--neon);}
+  .head{max-width:1180px; margin:0 auto 24px;}
+  .head h1{font-size:28px; font-weight:900;}
+  .head h1 span{color:var(--bright);}
+  .head p{color:var(--muted); margin-top:6px; line-height:1.5;}
+  .badges{margin-top:12px; display:flex; flex-wrap:wrap; gap:8px;}
+  .badge{border:1px solid var(--bright); color:var(--neon); border-radius:20px; padding:5px 12px; font-size:13px; font-weight:600;}
+  .badge.warn{border-color:#FFB300; color:#FFD54F;}
+  .grid{max-width:1180px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:24px;}
+  .screen h2{font-size:18px; margin-bottom:10px; display:flex; align-items:center; gap:8px;}
+  .screen h2 .n{background:linear-gradient(135deg,var(--bright),var(--emerald)); color:#fff; border-radius:8px; width:26px; height:26px; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:900;}
+  .screen p.cap{color:var(--muted); font-size:13px; margin-top:10px; line-height:1.5;}
+  .phone{width:340px; max-width:100%; margin:0 auto; background:var(--navy); border:1px solid var(--border); border-radius:36px; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.6), 0 0 0 6px #0d1a22; min-height:640px; display:flex; flex-direction:column;}
+  .status{display:flex; justify-content:space-between; padding:10px 18px 4px; font-size:12px; color:var(--muted);}
+  .appbar{display:flex; align-items:center; gap:8px; padding:10px 16px;}
+  .appbar .title{font-weight:800; font-size:17px; flex:1;}
+  .appbar .back{font-size:20px; color:#fff;}
+  .logo-badge{width:30px; height:30px; border-radius:8px; background:linear-gradient(135deg,var(--bright),var(--emerald)); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:18px; color:#fff; box-shadow:0 0 12px rgba(25,167,122,.7); flex:none;}
+  .crown{flex:none;}
+  .body{padding:12px 16px 16px; flex:1; display:flex; flex-direction:column; gap:12px;}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px;}
+  .btn{display:block; text-align:center; background:linear-gradient(135deg,var(--bright),var(--emerald)); color:#fff; font-weight:800; font-size:16px; padding:13px; border-radius:12px; box-shadow:0 6px 18px rgba(25,167,122,.45); text-decoration:none;}
+  .btn.ghost{background:transparent; border:1px solid var(--border); color:#fff; box-shadow:none; font-weight:600; font-size:14px;}
+  .muted{color:var(--muted); font-size:13px;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .feat{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; min-height:96px;}
+  .feat .ic{width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,var(--bright),var(--emerald)); display:flex; align-items:center; justify-content:center; font-size:20px; margin-bottom:8px; box-shadow:0 4px 12px rgba(25,167,122,.4);}
+  .feat b{display:block; font-size:15px;}
+  .feat span{font-size:12px; color:var(--muted);}
+  .pill{display:inline-flex; align-items:center; gap:6px; border:1px solid var(--bright); background:rgba(11,107,74,.25); color:var(--neon); border-radius:20px; padding:7px 14px; font-weight:600; font-size:14px;}
+  .tick{width:24px; height:24px; border-radius:7px; background:linear-gradient(135deg,var(--bright),var(--emerald)); display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:14px; flex:none;}
+  .check{display:flex; align-items:center; gap:10px; padding:5px 0; font-size:15px;}
+  .nav{margin-top:auto; display:flex; align-items:center; justify-content:space-around; background:var(--surface); border-top:1px solid var(--border); padding:10px 8px 14px; position:relative;}
+  .nav .item{text-align:center; font-size:11px; color:var(--muted); width:64px;}
+  .nav .item.on{color:var(--bright); font-weight:700;}
+  .nav .item .i{font-size:20px; display:block; margin-bottom:2px;}
+  .nav .fab{width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg,var(--bright),var(--emerald)); display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:300; margin-top:-34px; box-shadow:0 8px 20px rgba(25,167,122,.55); border:4px solid var(--navy);}
+  .chip{display:inline-block; border:1px solid var(--border); background:var(--surface); border-radius:20px; padding:8px 12px; font-size:13px; margin:0 6px 8px 0;}
+  .chip.on{background:var(--emerald); border-color:var(--bright); color:#fff; font-weight:700;}
+  .input{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:13px; color:var(--muted); font-size:14px;}
+  .msg-user{background:var(--emerald); border-radius:16px 16px 4px 16px; padding:10px 14px; align-self:flex-end; max-width:80%; font-size:14px;}
+  .msg-ai{background:var(--card); border:1px solid var(--border); border-radius:16px 16px 16px 4px; padding:10px 14px; align-self:flex-start; max-width:85%; font-size:14px;}
+  .row{display:flex; align-items:center; gap:10px;}
+  .row .grow{flex:1;}
+  .open{background:var(--bright); color:#06281C; font-weight:800; font-size:12px; border-radius:16px; padding:6px 14px; border:none; cursor:pointer;}
+  .listrow{display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:12px 14px;}
+  .listrow .thumb{width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,var(--bright),var(--emerald)); display:flex; align-items:center; justify-content:center; font-size:20px; flex:none;}
+  .listrow b{display:block; font-size:15px;}
+  .listrow span{font-size:12px; color:var(--muted);}
+  .robot{width:110px; height:118px; margin:0 auto; position:relative;}
+  .robot .ant{width:4px; height:14px; background:var(--bright); margin:0 auto;}
+  .robot .dot{width:12px; height:12px; border-radius:50%; background:var(--neon); margin:0 auto; box-shadow:0 0 12px var(--neon);}
+  .robot .head{width:110px; height:88px; margin-top:2px; background:linear-gradient(180deg,#E8F0F2,#B9CBD4); border-radius:26px; border:2px solid var(--bright); position:relative; box-shadow:0 0 24px rgba(25,167,122,.45);}
+  .robot .eye{position:absolute; top:26px; width:16px; height:16px; border-radius:50%; background:#101F2A;}
+  .robot .eye:after{content:""; position:absolute; left:4px; top:4px; width:8px; height:8px; border-radius:50%; background:var(--neon);}
+  .robot .eye.l{left:24px;} .robot .eye.r{right:24px;}
+  .robot .smile{position:absolute; bottom:18px; left:38px; right:38px; height:5px; border-radius:3px; background:#101F2A;}
+  .globe{height:96px; border-radius:50% 50% 0 0/100% 100% 0 0; background:radial-gradient(circle at 50% 120%, #1E5B46, #0B3D2E 55%, #0A2A20); border-top:2px solid rgba(46,230,168,.5); position:relative; overflow:hidden;}
+  .globe:after{content:""; position:absolute; inset:0; background:
+    radial-gradient(circle at 30% 60%, rgba(46,230,168,.35) 0 8%, transparent 9%),
+    radial-gradient(circle at 65% 40%, rgba(46,230,168,.3) 0 6%, transparent 7%),
+    radial-gradient(circle at 55% 75%, rgba(46,230,168,.3) 0 10%, transparent 11%); }
+  .nlogo{width:110px; height:110px; margin:0 auto; filter:drop-shadow(0 0 18px rgba(25,167,122,.8));}
+  .wave{display:flex; align-items:center; gap:3px; height:56px; justify-content:center;}
+  .wave i{width:4px; border-radius:2px; background:linear-gradient(180deg,var(--neon),var(--bright)); animation:wv 1s ease-in-out infinite;}
+  @keyframes wv{0%,100%{height:14px;}50%{height:44px;}}
+  .code{background:#0A141B; border:1px solid var(--border); border-radius:12px; padding:12px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; line-height:1.6; overflow-x:auto; white-space:pre;}
+  .code .ln{color:#5A7382; display:inline-block; width:22px; user-select:none;}
+  .code .k{color:#7EE2B8;} .code .s{color:#FFD54F;}
+  .land{height:190px; border-radius:16px; overflow:hidden; position:relative; background:linear-gradient(180deg,#7EC8F7 0%,#D6EEFF 42%,#2E86C1 42%,#1A5276 100%);}
+  .land .mtn{position:absolute; bottom:58%; left:18%; width:0; height:0; border-left:90px solid transparent; border-right:90px solid transparent; border-bottom:120px solid #5B7FA6;}
+  .land .snow{position:absolute; bottom:calc(58% + 78px); left:calc(18% + 66px); width:0; height:0; border-left:24px solid transparent; border-right:24px solid transparent; border-bottom:26px solid #fff;}
+  .land .mtn2{position:absolute; bottom:58%; right:6%; width:0; height:0; border-left:70px solid transparent; border-right:70px solid transparent; border-bottom:88px solid #3E6B8C;}
+  .land .trees{position:absolute; bottom:42%; left:0; right:0; height:34px; background:repeating-linear-gradient(90deg, #1E6B3A 0 10px, transparent 10px 22px); clip-path:polygon(0 100%, 4% 20%, 8% 100%, 12% 30%, 16% 100%, 20% 15%, 24% 100%, 28% 25%, 32% 100%, 36% 20%, 40% 100%, 44% 30%, 48% 100%, 52% 15%, 56% 100%, 60% 25%, 64% 100%, 68% 20%, 72% 100%, 76% 30%, 80% 100%, 84% 15%, 88% 100%, 92% 25%, 96% 100%, 100% 20%, 100% 100%);}
+  .land .lake{position:absolute; bottom:0; left:0; right:0; height:42%; background:linear-gradient(180deg,#2E86C1,#1A5276);}
+  .land .lake:after{content:""; position:absolute; top:22%; left:15%; right:30%; height:2px; background:rgba(255,255,255,.4); box-shadow:0 18px 0 rgba(255,255,255,.25), 0 36px 0 rgba(255,255,255,.2);}
+  .foot{max-width:1180px; margin:28px auto 0; color:var(--muted); font-size:13px; line-height:1.6;}
+  .foot b{color:#fff;}
+  img.asset{width:100%; border-radius:16px; display:block;}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>NEXORA AI <span>Ultimate</span> — v2 UI Preview</h1>
+  <p>Final UI reference v2 (<code>docs/ui-reference-v2.png</code>), rebuilt screen by screen in the Flutter app
+  (<code>lib/</code>). Dark navy <code>#101F2A</code> + neon emerald <code>#19A77A</code> / <code>#0B6B4A</code>.
+  This page mirrors the Flutter screens for approval. <b style="color:#fff">No login / OTP / auth anywhere</b> — the app
+  opens on Splash, then straight to Home as a guest.</p>
+  <div class="badges">
+    <span class="badge">✓ No Login Required</span>
+    <span class="badge">✓ 100% Free Forever</span>
+    <span class="badge">✓ No Ads</span>
+    <span class="badge">✓ Premium UI</span>
+    <span class="badge">✓ Multi-Language (Bangla / Hindi / English)</span>
+    <span class="badge">✓ Powered by AI</span>
+    <span class="badge warn">APK build PAUSED — awaiting Raj's approval</span>
+  </div>
+</div>
+
+<div class="grid">
+
+<!-- 1. SPLASH -->
+<section class="screen"><h2><span class="n">1</span> Loading / Splash</h2>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▂▄▆ &#128246; 100%</span></div>
+  <div class="body" style="align-items:center; text-align:center;">
+    <svg class="nlogo" viewBox="0 0 100 100"><defs><linearGradient id="ng" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2EE6A8"/><stop offset=".5" stop-color="#19A77A"/><stop offset="1" stop-color="#0B6B4A"/></linearGradient></defs><path d="M16 92 V8 h18 L66 68 V8 h18 V92 H66 L34 32 V92 Z" fill="url(#ng)"/></svg>
+    <div style="font-size:34px; font-weight:900; letter-spacing:1px; margin-top:8px;">NEXORA <span style="color:var(--bright)">AI</span></div>
+    <div class="muted" style="font-size:15px;">Your AI. Your Creativity. Your World.</div>
+    <div class="robot" style="margin-top:14px;"><div class="ant"></div><div class="dot"></div><div class="head"><span class="eye l"></span><span class="eye r"></span><span class="smile"></span></div></div>
+    <div style="text-align:left; margin-top:14px;">
+      <div class="check"><span class="tick">✓</span> AI Chat</div>
+      <div class="check"><span class="tick">✓</span> Image Generator</div>
+      <div class="check"><span class="tick">✓</span> Voice Assistant</div>
+      <div class="check"><span class="tick">✓</span> Code &amp; Build Apps</div>
+      <div class="check"><span class="tick">✓</span> Much More...</div>
+    </div>
+    <div style="margin-top:14px;"><span class="pill">⚡ Powered by Advanced AI</span></div>
+    <div style="width:100%; margin-top:14px;"><span class="btn" style="display:block;">Get Started →</span></div>
+    <div class="muted" style="font-size:12px; margin-top:8px;">Free forever · No ads · No login required</div>
+  </div>
+  <div class="globe"></div>
+</div>
+<p class="cap">Matches v2: glowing N, tagline, robot head, 5-item green-tick checklist, ⚡ pill, Earth/globe at the bottom. Auto-advances to Home after ~2.6s (or tap Get Started).</p>
+</section>
+
+<!-- 2. HOME -->
+<section class="screen"><h2><span class="n">2</span> Home Dashboard</h2>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▂▄▆ &#128246; 100%</span></div>
+  <div class="appbar"><span class="logo-badge">N</span><span class="title">NEXORA AI</span>
+    <svg class="crown" width="22" height="22" viewBox="0 0 24 24"><path d="M2 18 L2 8 L7 12 L12 3 L17 12 L22 8 L22 18 Z" fill="#FFB300"/><rect x="2" y="18.5" width="20" height="2.5" fill="#FF8F00"/></svg>
+    <span style="font-size:20px;">⚙</span></div>
+  <div class="body">
+    <div class="card"><div class="row"><div class="grow"><b style="font-size:17px;">Welcome to<br><span style="color:var(--bright)">NEXORA AI</span></b><div class="muted">Your AI. Your Creativity. Your World.</div></div>
+    <div class="robot" style="width:64px; height:70px; margin:0;"><div class="ant" style="height:8px;"></div><div class="dot" style="width:8px; height:8px;"></div><div class="head" style="width:64px; height:52px; border-radius:16px;"><span class="eye l" style="top:16px; left:14px; width:10px; height:10px;"></span><span class="eye r" style="top:16px; right:14px; width:10px; height:10px;"></span><span class="smile" style="bottom:10px; left:22px; right:22px; height:3px;"></span></div></div></div></div>
+    <div class="grid2">
+      <div class="feat"><div class="ic">💬</div><b>AI Chat</b><span>Smart Chat</span></div>
+      <div class="feat"><div class="ic">🖼</div><b>AI Image</b><span>Create Images</span></div>
+      <div class="feat"><div class="ic">🎙</div><b>AI Voice</b><span>Talk &amp; Listen</span></div>
+      <div class="feat"><div class="ic">🔍</div><b>AI Search</b><span>Find Anything</span></div>
+      <div class="feat"><div class="ic">⌨</div><b>AI Coding</b><span>Write Code</span></div>
+      <div class="feat"><div class="ic">🛠</div><b>Build Hub</b><span>Create Apps</span></div>
+      <div class="feat"><div class="ic">📄</div><b>Documents</b><span>Analyze Files</span></div>
+      <div class="feat"><div class="ic">📁</div><b>My Projects</b><span>Your Work</span></div>
+    </div>
+    <div class="card"><b style="color:var(--bright);">NEXORA AI Ultimate</b>
+      <div style="margin-top:8px; font-size:13px; line-height:1.9;">✓ No Login Required<br>✓ 100% Free Forever<br>✓ No Ads<br>✓ Premium UI<br>✓ Multi-Language (Bangla / Hindi / English)<br>✓ Powered by AI</div>
+    </div>
+  </div>
+  <div class="nav"><div class="item on"><span class="i">⌂</span>Home</div><div class="item"><span class="i">💬</span>Chat</div><div class="fab">+</div><div class="item"><span class="i">🛠</span>Build</div><div class="item"><span class="i">📁</span>Projects</div></div>
+</div>
+<p class="cap">Matches v2: top bar N + crown + gear, welcome card with robot art, 8 cards (same titles/subtitles), Ultimate checklist, bottom nav Home / Chat / central + / Build / Projects.</p>
+</section>
+
+<!-- 3. AI CHAT -->
+<section class="screen"><h2><span class="n">3</span> AI Chat</h2>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▂▄▆ &#128246; 100%</span></div>
+  <div class="appbar"><span class="back">←</span><span class="title">AI Chat</span>
+    <svg class="crown" width="22" height="22" viewBox="0 0 24 24"><path d="M2 18 L2 8 L7 12 L12 3 L17 12 L22 8 L22 18 Z" fill="#FFB300"/><rect x="2" y="18.5" width="20" height="2.5" fill="#FF8F00"/></svg></div>
+  <div class="body">
+    <div class="row" style="align-items:flex-start;">
+      <div class="robot" style="width:72px; height:78px; flex:none; margin:0;"><div class="ant" style="height:9px;"></div><div class="dot" style="width:9px; height:9px;"></div><div class="head" style="width:72px; height:58px; border-radius:18px;"><span class="eye l" style="top:18px; left:16px; width:11px; height:11px;"></span><span class="eye r" style="top:18px; right:16px; width:11px; height:11px;"></span><span class="smile" style="bottom:12px; left:24px; right:24px; height:3px;"></span></div></div>
+      <div class="card" style="flex:1; border-radius:4px 16px 16px 16px;"><b>Hello! 👋</b><br>How can I help you today?<br><span style="color:var(--bright); font-size:12px;">● Online</span></div>
+    </div>
+    <div>
+      <span class="chip">✏️ Write a story ✨</span><span class="chip">📘 Explain a topic</span><span class="chip">🎨 Generate an image</span><span class="chip">Write code &lt;/&gt;</span>
+    </div>
+    <div style="flex:1;"></div>
+    <div class="msg-user">Hello NEXORA!</div>
+    <div class="msg-ai">Hello! 👋 How can I help you today?</div>
+    <div class="row"><div class="input grow">Type your message...</div><span style="width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,var(--bright),var(--emerald)); display:flex; align-items:center; justify-content:center; font-size:18px;">➤</span></div>
+    <div class="row" style="justify-content:space-evenly; color:var(--muted); font-size:20px;"><span>🖼</span><span>🎙</span><span>•••</span></div>
+  </div>
+  <div class="nav"><div class="item"><span class="i">⌂</span>Home</div><div class="item on"><span class="i">💬</span>Chat</div><div class="fab">+</div><div class="item"><span class="i">🛠</span>Build</div><div class="item"><span class="i">📁</span>Projects</div></div>
+</div>
+<p class="cap">Matches v2: back arrow + crown, robot + speech bubble greeting, 4 suggestion chips, input + send, bottom image/mic/more icons. Chat history is saved in local guest SQLite.</p>
+</section>
+
+<!-- 4. AI IMAGE GENERATOR -->
+<section class="screen"><h2><span class="n">4</span> AI Image Generator</h2>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▂▄▆ &#128246; 100%</span></div>
+  <div class="appbar"><span class="back">←</span><span class="title">AI Image Generator</span>
+    <svg class="crown" width="22" height="22" viewBox="0 0 24 24"><path d="M2 18 L2 8 L7 12 L12 3 L17 12 L22 8 L22 18 Z" fill="#FFB300"/><rect x="2" y="18.5" width="20" height="2.5" fill="#FF8F00"/></svg></div>
+  <div class="body">
+    <div class="input" style="color:#fff; min-height:76px;">A beautiful nature landscape with mountains and lake<div style="text-align:right; color:var(--muted); font-size:12px; margin-top:8px;">45/500</div></div>
+    <div><b>Aspect Ratio</b><div class="row" style="margin-top:8px;">
+      <span class="chip">▭<br>1:1</span><span class="chip on">▭<br>16:9</span><span class="chip">▯<br>9:16</span><span class="chip">▭<br>4:3</span>
+    </div></div>
+    <span class="btn">Generate Image ✨</span>
+    <div class="land"><div class="mtn"></div><div class="snow"></div><div class="mtn2"></div><div class="trees"></div><div class="lake"></div></div>
+    <div class="row"><span class="btn ghost grow" style="flex:1;">⬇ Download</span><span class="btn ghost grow" style="flex:1;">↗ Share</span></div>
+  </div>
+</div>
+<p class="cap">Matches v2: nature-landscape prompt (45/500), aspect row with 16:9 selected (emerald), Generate Image button, mountain-lake generated image, Download / Share buttons. (Landscape is drawn in-app with CustomPaint; real AI image model wiring is the next feature step.)</p>
+</section>
+
+<!-- 5. AI VOICE ASSISTANT -->
+<section class="screen"><h2><span class="n">5</span> AI Voice Assistant</h2>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▂▄▆ &#128246; 100%</span></div>
+  <div class="appbar"><span class="back">←</span><span class="title">AI Voice Assistant</span>
+    <svg class="crown" width="22" height="22" viewBox="0 0 24 24"><path d="M2 18 L2 8 L7 12 L12 3 L17 12 L22 8 L22 18 Z" fill="#FFB300"/><rect x="2" y="18.5" width="20" height="2.5" fill="#FF8F00"/></svg></div>
+  <div class="body" style="align-items:center; text-align:center;">
+    <div style="width:170px; height:170px; border-radius:50%; margin-top:26px; background:radial-gradient(circle at 50% 35%, #2EE6A8, #19A77A 55%, #0B6B4A); box-shadow:0 0 44px rgba(25,167,122,.7); display:flex; align-items:center; justify-content:center; font-size:64px;">🎙</div>
+    <b style="font-size:20px; margin-top:18px;">Tap to Speak</b>
+    <div class="muted">Speak now...</div>
+    <div class="wave" style="width:100%; margin-top:26px;">
+      <i style="height:20px; animation-delay:0s"></i><i style="height:34px; animation-delay:.1s"></i><i style="height:48px; animation-delay:.2s"></i><i style="height:26px; animation-delay:.3s"></i><i style="height:42px; animation-delay:.15s"></i><i style="height:18px; animation-delay:.25s"></i><i style="height:38px; animation-delay:.05s"></i><i style="height:50px; animation-delay:.35s"></i><i style="height:24px; animation-delay:.2s"></i><i style="height:40px; animation-delay:.1s"></i><i style="height:16px; animation-delay:.3s"></i><i style="height:32px; animation-delay:.4s"></i><i style="height:46px; animation-delay:.12s"></i><i style="height:22px; animation-delay:.28s"></i>
+    </div>
+    <div class="row" style="margin-top:auto; justify-content:center; gap:36px;">
+      <div><div style="width:60px; height:60px; border-radius:50%; background:#DC2626; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:900;">✕</div><div style="font-size:13px; margin-top:6px;">Stop</div></div>
+      <div><div style="width:60px; height:60px; border-radius:50%; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:800;">T</div><div style="font-size:13px; margin-top:6px;">Text</div></div>
+    </div>
+  </div>
+</div>
+<p class="cap">Matches v2: big glowing mic circle, "Tap to Speak / Speak now...", emerald animated waveform, red Stop + Text buttons. (Listening state + waveform animate in-app; real speech recognition wiring is the next feature step.)</p>
+</section>
+
+<!-- 6. AI SEARCH -->
+<section class="screen"><h2><span class="n">6</span> AI Search</h2>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▂▄▆ &#128246; 100%</span></div>
+  <div class="appbar"><span class="back">←</span><span class="title">AI Search</span>
+    <svg class="crown" width="22" height="22" viewBox="0 0 24 24"><path d="M2 18 L2 8 L7 12 L12 3 L17 12 L22 8 L22 18 Z" fill="#FFB300"/><rect x="2" y="18.5" width="20" height="2.5" fill="#FF8F00"/></svg></div>
+  <div class="body">
+    <div class="input">🔍 &nbsp;Search anything...</div>
+    <div><span class="chip on">Web</span><span class="chip">News</span><span class="chip">Videos</span><span class="chip">More ▾</span></div>
+    <div class="code"><span class="ln">1</span> <span class="k">void</span> main() {
+<span class="ln">2</span>   runApp(<span class="k">const</span> MyApp());
+<span class="ln">3</span> }</div>
+    <div class="card"><b>Top 10 AI Tools</b><div class="muted">Boost Your Productivity<br>https://techcrunch.com</div></div>
+    <span class="btn" style="font-size:15px;">Explain Code</span>
+    <div style="color:var(--bright); font-weight:700;">✓ Code is correct!</div>
+    <div class="row"><span class="btn ghost grow" style="flex:1;">⧉ Copy</span><span class="btn ghost grow" style="flex:1;">▶ Run</span></div>
+  </div>
+</div>
+<p class="cap">Matches v2: search box, Web (selected) / News / Videos / More tabs, code snippet with line numbers, "Top 10 AI Tools — Boost Your Productivity, techcrunch.com", Explain Code button, "✓ Code is correct!", Copy / Run buttons. (Results are local samples in this build; real web search wiring is the next feature step.)</p>
+</section>
+
+<!-- 7. BUILD HUB -->
+<section class="screen"><h2><span class="n">7</span> Build Hub</h2>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▂▄▆ &#128246; 100%</span></div>
+  <div class="appbar"><span class="back">←</span><span class="title">Build Hub</span>
+    <svg class="crown" width="22" height="22" viewBox="0 0 24 24"><path d="M2 18 L2 8 L7 12 L12 3 L17 12 L22 8 L22 18 Z" fill="#FFB300"/><rect x="2" y="18.5" width="20" height="2.5" fill="#FF8F00"/></svg></div>
+  <div class="body">
+    <img class="asset" src="assets/images/build_hub.png" alt="Build Hub art" onerror="this.style.display='none'">
+    <div style="text-align:center;"><b style="font-size:19px;">Create Your Own App,<br>Game or Website with AI</b></div>
+    <div class="listrow"><span class="thumb">📱</span><div class="grow"><b>Create App</b></div><span style="color:var(--muted);">›</span></div>
+    <div class="listrow"><span class="thumb">🎮</span><div class="grow"><b>Create Game</b></div><span style="color:var(--muted);">›</span></div>
+    <div class="listrow"><span class="thumb">🌐</span><div class="grow"><b>Create Website</b></div><span style="color:var(--muted);">›</span></div>
+    <div class="listrow"><span class="thumb">🧩</span><div class="grow"><b>Custom Project</b></div><span style="color:var(--muted);">›</span></div>
+    <span class="btn">Start Building 🚀</span>
+    <div class="muted" style="font-size:12px;">Your builds are saved locally as a guest — no login needed.</div>
+  </div>
+  <div class="nav"><div class="item"><span class="i">⌂</span>Home</div><div class="item"><span class="i">💬</span>Chat</div><div class="fab">+</div><div class="item on"><span class="i">🛠</span>Build</div><div class="item"><span class="i">📁</span>Projects</div></div>
+</div>
+<p class="cap">Matches v2: laptop/&lt;/&gt; hero art, headline, 4 rows (Create App / Game / Website / Custom Project), emerald "Start Building 🚀" button. Tapping a row saves a local build job (guest SQLite); backend/GitHub pipeline wiring is the next feature step.</p>
+</section>
+
+<!-- 8. MY PROJECTS -->
+<section class="screen"><h2><span class="n">8</span> My Projects</h2>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▂▄▆ &#128246; 100%</span></div>
+  <div class="appbar"><span class="back">←</span><span class="title">My Projects</span>
+    <svg class="crown" width="22" height="22" viewBox="0 0 24 24"><path d="M2 18 L2 8 L7 12 L12 3 L17 12 L22 8 L22 18 Z" fill="#FFB300"/><rect x="2" y="18.5" width="20" height="2.5" fill="#FF8F00"/></svg></div>
+  <div class="body">
+    <div><span class="chip on">All</span><span class="chip">Apps</span><span class="chip">Games</span><span class="chip">Websites</span></div>
+    <div class="listrow"><span class="thumb">🎮</span><div class="grow"><b>Racing Game</b><span>Last modified: 1h ago</span></div><button class="open">Open</button></div>
+    <div class="listrow"><span class="thumb">✅</span><div class="grow"><b>Todo App</b><span>Last modified: 2h ago</span></div><button class="open">Open</button></div>
+    <div class="listrow"><span class="thumb">🌐</span><div class="grow"><b>Portfolio Website</b><span>Last modified: 1 day ago</span></div><button class="open">Open</button></div>
+    <div style="flex:1;"></div>
+    <span class="btn">Create New Project +</span>
+  </div>
+  <div class="nav"><div class="item"><span class="i">⌂</span>Home</div><div class="item"><span class="i">💬</span>Chat</div><div class="fab">+</div><div class="item"><span class="i">🛠</span>Build</div><div class="item on"><span class="i">📁</span>Projects</div></div>
+</div>
+<p class="cap">Matches v2: All (selected) / Apps / Games / Websites filters, Racing Game (1h ago), Todo App (2h ago), Portfolio Website (1 day ago) with emerald Open buttons, "Create New Project +" button. The 3 rows are seeded once per install in guest SQLite; filters work.</p>
+</section>
+
+<!-- 9. SETTINGS -->
+<section class="screen"><h2><span class="n">9</span> Settings</h2>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▂▄▆ &#128246; 100%</span></div>
+  <div class="appbar"><span style="font-size:20px; color:var(--bright);">⚙</span><span class="title">Settings</span>
+    <svg class="crown" width="22" height="22" viewBox="0 0 24 24"><path d="M2 18 L2 8 L7 12 L12 3 L17 12 L22 8 L22 18 Z" fill="#FFB300"/><rect x="2" y="18.5" width="20" height="2.5" fill="#FF8F00"/></svg></div>
+  <div class="body">
+    <div class="card">
+      <div class="row" style="padding:8px 0; border-bottom:1px solid var(--border);"><span style="font-size:18px;">🌐</span><span class="grow">App Language</span><span class="muted">বাংলা (Bangla) ›</span></div>
+      <div class="row" style="padding:8px 0; border-bottom:1px solid var(--border);"><span style="font-size:18px;">🌙</span><span class="grow">Theme Mode</span><span class="muted">Dark Mode ›</span></div>
+      <div class="row" style="padding:8px 0; border-bottom:1px solid var(--border);"><span style="font-size:18px;">🔔</span><span class="grow">Notifications</span><span class="muted">Enabled ›</span></div>
+      <div class="row" style="padding:8px 0; border-bottom:1px solid var(--border);"><span style="font-size:18px;">🔒</span><span class="grow">Privacy &amp; Security</span><span class="muted">›</span></div>
+      <div class="row" style="padding:8px 0; border-bottom:1px solid var(--border);"><span style="font-size:18px;">🗑</span><span class="grow">Clear Memory</span><span class="muted">›</span></div>
+      <div class="row" style="padding:8px 0;"><span style="font-size:18px;">ℹ️</span><span class="grow">About NEXORA AI</span><span class="muted">›</span></div>
+    </div>
+    <div class="card"><div class="row"><span style="font-size:28px;">💗</span><div><b>NEXORA AI v1.1.0</b><div class="muted">Your AI. Your Creativity. Your World.</div></div></div></div>
+    <div class="muted" style="font-size:12px;">Note: the reference image shows "v1.0.0" in this footer; the Flutter app is v1.1.0 (versionCode 2), so the footer shows the real app version.</div>
+  </div>
+</div>
+<p class="cap">Matches v2: gear + Settings + crown, all 6 rows with the same labels/values, heart footer card with version + tagline. Language and theme actually change the app; Clear Memory really deletes local guest data.</p>
+</section>
+
+</div>
+
+<div class="foot">
+  <b>What is real in this build vs. still to wire:</b>
+  <ul style="margin:8px 0 8px 18px;">
+    <li><b>Real now:</b> Splash → Home flow (guest, no login), bottom nav + central Create, all 9 screens navigate and respond, theme (dark default / light) + language (Bangla/Hindi/English) settings persist, chat + build jobs + projects in local SQLite, file picking (Documents), clipboard copy (Coding/Search), share sheet (Image Generator), voice listening state + animated waveform, project filters + seeded sample projects.</li>
+    <li><b>Next feature step (needs API keys / backend):</b> real Gemini AI replies (chat currently shows an honest local placeholder, never a fake AI answer), real AI image generation (landscape shown is drawn in-app), real speech recognition, real web search results, real Build Hub pipeline to GitHub Actions. Supabase stays optional cloud storage only — never a login gate.</li>
+    <li><b>Flutter verification:</b> <code>flutter analyze</code> — no issues; <code>flutter test</code> — 2/2 passed. <b>No release APK was built in this run</b> (paused per Raj's instruction — APK only after he approves this preview and says "build the app").</li>
+  </ul>
+  <p>Flutter project: <code>~/workspace/nexora-ai-flutter/</code> · Reference: <code>docs/ui-reference-v2.png</code> · This preview: <code>preview-nexora-v2.html</code></p>
+</div>
+</body>
+</html>

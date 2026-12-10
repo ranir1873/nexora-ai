@@ -1,0 +1,35 @@
+{
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "archiver": "^7.0.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "multer": "^2.5.0"
+  },
+  "description": "NEXORA AI backend — REST API for chat, search, images, voice, video, documents, coding and BuildHub. Free app, no ads, no payments.",
+  "devDependencies": {
+    "@types/archiver": "^6.0.2",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/multer": "^1.4.11",
+    "@types/node": "^22.5.0",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.6.2"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "dist/index.js",
+  "name": "nexora-ai-backend",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "start": "node dist/index.js",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "type": "commonjs",
+  "version": "1.0.0"
+}
